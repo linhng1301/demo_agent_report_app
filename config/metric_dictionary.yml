@@ -1,0 +1,93 @@
+metrics:
+  dau:
+    description: Daily Active Users
+    unit: users
+    calculation: >
+      SELECT dau 
+      FROM bi_data_analyst.kenh14_app_overview_by_day 
+      WHERE app = <app_name> 
+        AND date BETWEEN <start_date> AND <end_date>
+    sources:
+      - type: mysql
+        connection: mysql_bi_da
+        database: bi_data_analyst
+        table: kenh14_app_overview_by_day
+        ts_col: date
+        filters: ["app"]
+    default_grain: day
+    default_time_window: "last_7d"
+
+  dau_by_os_type:
+    description: Daily Active Users By OS Type
+    unit: users
+    calculation: >
+      SELECT total_user, os_type 
+      FROM bi_data_analyst.app_setting_status 
+      WHERE setting = 'dau' 
+        AND app = <app_name> 
+        AND date BETWEEN <start_date> AND <end_date>
+    sources:
+      - type: mysql
+        connection: mysql_bi_da
+        database: bi_data_analyst
+        table: app_setting_status
+        ts_col: datetime
+        filters: ["app"]
+    default_grain: day
+    default_time_window: "last_7d"
+
+  pageview_by_day:
+    description: Total Pageviews Per Day
+    unit: pageviews
+    calculation: >
+      SELECT (pageview_notingoaios + pageview_notitrongapp + pageview_tuapp) AS total_pageview
+      FROM bi_data_analyst.app_pageview_by_day 
+      WHERE app = <app_name> 
+        AND date BETWEEN <start_date> AND <end_date>
+    sources:
+      - type: mysql
+        connection: mysql_bi_da_new
+        database: bi_data_analyst
+        table: app_pageview_by_day
+        ts_col: date
+        filters: ["app"]
+    default_grain: day
+    default_time_window: "last_7d"
+
+  wau:
+    description: Weekly Active Users
+    unit: users
+    calculation: >
+      SELECT wau, CONCAT(year, '-', week_number) AS year_week
+      FROM bi_data_analyst.kenh14_app_overview_by_week 
+      WHERE app = <app_name>
+        AND (year = <year> AND week_number = <week_number>)
+    sources:
+      - type: mysql
+        connection: mysql_bi_da
+        database: bi_data_analyst
+        table: kenh14_app_overview_by_week
+        ts_col: year_week
+        filters: ["app"]
+    default_grain: week
+    default_time_window: "last_4w"
+
+  mau:
+    description: Monthly Active Users
+    unit: users
+    calculation: >
+      SELECT MAX(mau) AS mau, CONCAT(YEAR(date), '-', LPAD(MONTH(date), 2, '0')) AS year_month
+      FROM bi_data_analyst.kenh14_app_overview_by_day 
+      WHERE app = <app_name>
+        AND date BETWEEN <start_date> AND <end_date>
+      GROUP BY YEAR(date), MONTH(date)
+      ORDER BY year_month
+    sources:
+      - type: mysql
+        connection: mysql_bi_da
+        database: bi_data_analyst
+        table: kenh14_app_overview_by_day
+        ts_col: year_month
+        filters: ["app"]
+    default_grain: month
+    default_time_window: "last_3m"
